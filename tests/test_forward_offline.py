@@ -119,7 +119,11 @@ def test_sft_turns_adapter_render_reproduces_the_sent_requests(tmp_path):
     recs = export_dataset({"task": events}, sft_render="adapter")["sft_turns"]
     assert [r["kind"] for r in recs] == ["action", "action"]
     assert all(r["verified"] is True and r["assistant_source"] == "completion" for r in recs)
-    assert all([m["role"] for m in r["messages"]] == ["system", "user"] for r in recs)
+    # rlm-harness 2.0 / dspy 3.5: an action request is multi-turn, the system message, three messages per
+    # earlier turn, then the current user message.
+    for r in recs:
+        roles = [m["role"] for m in r["messages"]]
+        assert roles[0] == "system" and roles[-1] == "user" and len(roles) == 2 + 3 * r["turn"]
     # the default shape is unchanged
     assert set(export_dataset({"task": events})["sft_turns"][0]) >= {"input", "output"}
 

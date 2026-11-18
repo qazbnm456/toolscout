@@ -87,3 +87,18 @@ def test_lm_kwargs_reach_the_built_dspy_lm():
     main = dspy.settings.lm
     assert main.kwargs["temperature"] == 0.7 and main.kwargs["timeout"] == 1800.0
     assert _STATE.sub_lm.kwargs["temperature"] == 0.3 and _STATE.sub_lm.kwargs["timeout"] == 1800.0
+
+
+def test_options_the_native_engine_cannot_send_are_refused_at_setup():
+    """rlm-harness 2.0 refuses, in configure(), options dspy 3.5's native engine would drop (extra_body, top_k,
+    ...). RLMConfig's constructor doesn't, so TS_*_LM_KWARGS passes config time and setup() stops the run before
+    any model call; cli.run turns that into a failed response. Pin it so the refusal can't silently vanish."""
+    import pytest
+
+    from toolscout.agent import setup
+    from toolscout.config import ToolscoutConfig
+
+    for kwargs in ({"extra_body": {"top_k": 20}}, {"top_k": 20}):
+        with pytest.raises(ValueError, match="native"):
+            setup(ToolscoutConfig(main_model="p", sub_model="s", base_url="http://127.0.0.1:9/v1", api_key="k",
+                                  main_lm_kwargs=kwargs))

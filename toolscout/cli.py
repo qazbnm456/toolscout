@@ -327,7 +327,7 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("out", help="output json path")
     e.add_argument("--sft-render", choices=["adapter"], default=None,
                    help="sft_turns as the exact request the planner's adapter sent (traces from rlm-harness "
-                        ">= 1.25.0); default: the format-agnostic per-turn shape")
+                        ">= 2.0.0); default: the format-agnostic per-turn shape")
     e.set_defaults(func=_cmd_export)
 
     rb = sub.add_parser("rubric", help="decompose a task into a grading rubric (host-side, dataset-prep)")

@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); thi
 
 ## [Unreleased]
 
+### Changed: rlm-harness 1.26.0 → 2.0.0 (dspy 3.4.1 → 3.5.0)
+The kit now requires dspy 3.5 and builds the planner and specialist for dspy's native engine instead of litellm. What changes for toolscout:
+- **New traces and SFT exports differ from earlier ones.** The planner is prompted as a multi-turn conversation whose reasoning field is `plan` on the wire, so `export --sft-render adapter` returns multi-turn `messages` for action calls (still hash-verified). Traces written by rlm-harness 1.26 or earlier yield no adapter records; export them with 1.26. The trace still records each turn's reasoning under `main_step.reasoning`, so the studio and eval read new traces unchanged.
+- **Some per-role options are refused when a run starts.** `extra_body`, `top_k`, `min_p`, `chat_template_kwargs`, `enable_thinking`, `repetition_penalty` and `thinking_token_budget` in `TS_*_LM_KWARGS` stop the run at `agent.setup`, before any model call, unless the same object says `"engine": "litellm"` with `rlm-harness[litellm]` installed. Sampling options such as `temperature`, `top_p` and `seed` are unaffected.
+- **The token cap goes out as `max_completion_tokens`** (it was `max_tokens`). vLLM 0.32 and later honours it.
+- litellm is no longer installed by default. The studio's litellm transport fix still applies when it is.
+
 ### Added: `toolscout-synth` round 3, a level 4 and eight new templates
 A downstream pilot passed about 94% of train tasks with only 22% of tasks giving mixed outcomes over four samples, and was near ceiling on most held-out templates. Round 3 adds harder tasks for both uses.
 - **Level 4 on six round-2 templates** (`margin_by_supplier`, `order_cheapest_suppliers`, `restock_slow_supplier`, `return_rate`, `region_top_category`, `ticket_assignee_leader`): one more server-backed filter, conversion or rule, up to 5 servers. Ten more level-3 instances on nine train templates.

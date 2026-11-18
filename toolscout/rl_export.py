@@ -9,9 +9,11 @@ scoring, credit assignment, and GRPO/SFT live in the SEPARATE fine-tuning projec
 
 `sft_turns` has two shapes, both rlm-harness's (`export_sft_turns`): the default format-agnostic
 `{input: {initial, history}, output: {reasoning, code}}` per root turn, or — `sft_render="adapter"` (traces
-recorded on rlm-harness >= 1.25.0, which carry the `rlm_setup` event + per-call `main_step` fields) — the
-EXACT request each planner call was sent (`messages` rebuilt by dspy's own adapter and hash-`verified`, the
-raw completion as `assistant`), plus the `extract` fallback call when the iteration budget ran out. The
+written by rlm-harness >= 2.0.0) — the EXACT request each planner call was sent: `messages` rebuilt by dspy's
+own adapter and hash-`verified` (multi-turn for an action call: the system message, three messages per earlier
+turn, then the current user message), with the raw completion as `assistant`, plus the `extract` fallback call
+when the iteration budget ran out. Traces written by rlm-harness 1.26 or earlier yield no adapter records; export
+them with the version that wrote them. The
 planner's output type `TaskOutcome` is a flat pydantic model (no `$defs`), so no `custom_types` is needed.
 The adapter mode imports dspy; the default does not.
 
@@ -149,8 +151,8 @@ def export_dataset(runs: dict[str, list[dict]], *, sft_render: str | None = None
     Records carry `reward=None`; the rubric signal rides alongside as per-run LABELS.
 
     `sft_render` picks the `sft_turns` shape (see the module doc): None (default, format-agnostic) or
-    "adapter" (the exact request each planner/extract call was sent; a pre-1.25 trace yields no records
-    for it, with a warning from rlm-harness)."""
+    "adapter" (the exact request each planner/extract call was sent; a trace written by rlm-harness 1.26 or
+    earlier yields no records for it, with a warning from rlm-harness)."""
     if sft_render not in SFT_RENDERS:
         raise ValueError(f"sft_render must be one of {SFT_RENDERS}, not {sft_render!r}")
     actions = export_actions(runs, reward=None)
@@ -177,7 +179,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("trace", nargs="+", help="trace file glob(s)")
     ap.add_argument("out", help="output json path")
     ap.add_argument("--sft-render", choices=["adapter"], default=None,
-                    help="sft_turns as the exact request the planner's adapter sent (rlm-harness >= 1.25 traces)")
+                    help="sft_turns as the exact request the planner's adapter sent (rlm-harness >= 2.0 traces)")
     args = ap.parse_args(argv)
     out = args.out
     paths = [p for g in args.trace for p in glob.glob(g)]

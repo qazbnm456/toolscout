@@ -41,8 +41,8 @@ def trace_event_sink(sink: Callable[[dict], None]) -> Callable[[dict], None]:
 
 
 def _quiet_litellm_aiohttp() -> None:
-    """litellm (dspy's LM backend, via rlm-harness) defaults to an aiohttp transport whose pooled
-    ClientSession is bound to the per-run `asyncio.run` loop; when that loop closes — run finished — aiohttp
+    """litellm (installed only with `rlm-harness[litellm]`, for a role whose kwargs say "engine": "litellm")
+    defaults to an aiohttp transport whose pooled ClientSession is bound to the per-run `asyncio.run` loop; when that loop closes — run finished — aiohttp
     logs a noisy "Unclosed connector" through the loop's exception handler. Force litellm onto httpx: no
     aiohttp session is created, so nothing dangles. One process-global flag, best-effort — a replay-only
     install has no litellm, and a flag rename just no-ops."""
