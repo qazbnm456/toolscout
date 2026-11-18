@@ -120,6 +120,21 @@ def test_lm_kwargs_and_request_timeout_from_env(monkeypatch):
             ToolscoutConfig.from_env()
 
 
+def test_endpoint_dialect_from_env(monkeypatch):
+    import pytest
+
+    from toolscout.config import ToolscoutConfig
+
+    monkeypatch.setenv("TS_ROOT_LM", "p")
+    monkeypatch.setenv("TS_SUB_LM", "s")
+    assert ToolscoutConfig.from_env().endpoint_dialect == "openai"
+    monkeypatch.setenv("TS_ENDPOINT_DIALECT", "vllm")
+    assert ToolscoutConfig.from_env().endpoint_dialect == "vllm"
+    monkeypatch.setenv("TS_ENDPOINT_DIALECT", "bogus")
+    with pytest.raises(ValueError, match="TS_ENDPOINT_DIALECT"):
+        ToolscoutConfig.from_env()
+
+
 def test_lm_kwargs_refuse_what_the_kit_refuses(monkeypatch):
     """The refusal is the kit's own rule, applied at config time: exact keys AND the aws_/azure_/vertex_
     prefixes. An endpoint alias like `api_base` or an injected header must never reach the wire."""

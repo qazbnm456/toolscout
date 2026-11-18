@@ -105,7 +105,7 @@ def test_call_tool_before_load_is_recoverable_in_the_loop(tmp_path):
 
 
 def test_sft_turns_adapter_render_reproduces_the_sent_requests(tmp_path):
-    """rlm-harness >= 1.25 records `rlm_setup` + per-call fields, so `export_dataset(sft_render="adapter")`
+    """rlm-harness >= 2.0 records `rlm_setup` + per-call fields, so `export_dataset(sft_render="adapter")`
     rebuilds each planner request with dspy's own adapter and checks it against the recorded hash.
     `TaskOutcome` is flat (no `$defs`), so it rebuilds with NO `custom_types` — `verified` must be True."""
     from toolscout.rl_export import export_dataset
@@ -129,7 +129,7 @@ def test_sft_turns_adapter_render_reproduces_the_sent_requests(tmp_path):
 
 
 def test_sft_turns_adapter_render_covers_the_extract_fallback(tmp_path):
-    """When the iteration budget runs out, dspy's `extract` call fills the TaskOutcome; 1.25 records it
+    """When the iteration budget runs out, dspy's `extract` call fills the TaskOutcome; rlm-harness records it
     as an `extract` event and the adapter export emits it as its own verified record."""
     from toolscout.rl_export import export_dataset
 

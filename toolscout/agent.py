@@ -177,6 +177,7 @@ def setup(config: ToolscoutConfig) -> ToolscoutConfig:
             main_lm_kwargs=config.main_lm_kwargs,
             sub_lm_kwargs=config.sub_lm_kwargs,
             request_timeout_s=config.request_timeout_s,
+            endpoint_dialect=config.endpoint_dialect,
             # ONE attempt, no whole-RLM retry: max_iterations is a HARD budget, never multiplied.
             max_retries=1,
             # No host-side dspy sub-agents built from model code (rlm-harness >= 1.16 defaults this ON).

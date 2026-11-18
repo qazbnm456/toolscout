@@ -11,7 +11,9 @@ The kit now requires dspy 3.5 and builds the planner and specialist for dspy's n
 - **New traces and SFT exports differ from earlier ones.** The planner is prompted as a multi-turn conversation whose reasoning field is `plan` on the wire, so `export --sft-render adapter` returns multi-turn `messages` for action calls (still hash-verified). Traces written by rlm-harness 1.26 or earlier yield no adapter records; export them with 1.26. The trace still records each turn's reasoning under `main_step.reasoning`, so the studio and eval read new traces unchanged.
 - **Some per-role options are refused when a run starts.** `extra_body`, `top_k`, `min_p`, `chat_template_kwargs`, `enable_thinking`, `repetition_penalty` and `thinking_token_budget` in `TS_*_LM_KWARGS` stop the run at `agent.setup`, before any model call, unless the same object says `"engine": "litellm"` with `rlm-harness[litellm]` installed. Sampling options such as `temperature`, `top_p` and `seed` are unaffected.
 - **The token cap goes out as `max_completion_tokens`** (it was `max_tokens`). vLLM 0.32 and later honours it.
-- litellm is no longer installed by default. The studio's litellm transport fix still applies when it is.
+- **`TS_ENDPOINT_DIALECT` (new) picks the wire a `base_url` server speaks**: `openai` (default), `vllm`, `ollama`, `openrouter`, `groq` or `together_ai`. A server that ignores `max_completion_tokens` needs its own dialect, or `TS_PLANNER_MAX_TOKENS` is silently not applied.
+- **litellm is no longer installed by default.** A role that needs `"engine": "litellm"` installs the new `litellm` extra (`uv sync --extra litellm`); the studio's litellm transport fix still applies then.
+- **Without `TS_BASE_URL`, an `openai/` model now goes to OpenAI's Responses API** (dspy 3.5's default). Pass `{"model_type": "chat"}` in `TS_*_LM_KWARGS` to keep Chat Completions.
 
 ### Added: `toolscout-synth` round 3, a level 4 and eight new templates
 A downstream pilot passed about 94% of train tasks with only 22% of tasks giving mixed outcomes over four samples, and was near ceiling on most held-out templates. Round 3 adds harder tasks for both uses.

@@ -70,6 +70,18 @@ def _env_lm_kwargs(name: str) -> dict[str, Any] | None:
     return parsed
 
 
+def _env_dialect(name: str) -> str:
+    """The endpoint dialect, validated at config time by the kit's public RLMConfig (unset/blank → openai)."""
+    raw = (os.getenv(name) or "").strip() or "openai"
+    from rlm_harness.config import RLMConfig
+
+    try:
+        RLMConfig(main_model="-", sub_model="-", endpoint_dialect=raw)
+    except ValueError as exc:
+        raise ValueError(f"{name}: {exc}") from exc
+    return raw
+
+
 def _env_optional_float(name: str) -> float | None:
     raw = os.getenv(name)
     if raw is None or not raw.strip():
@@ -134,7 +146,7 @@ class ToolscoutConfig:
     max_iterations: int = 45
     max_llm_calls: int = 8          # caps ONLY specialist (llm_query) escalations
     max_output_chars: int = 8_000   # head+tail char cap dspy.RLM applies to each REPL output
-    # Per-ROLE extra `dspy.LM` kwargs (sampling: temperature, top_p, seed, extra_body, ...), passed to
+    # Per-ROLE extra `dspy.LM` kwargs (sampling: temperature, top_p, seed, ...), passed to
     # rlm-harness's RLMConfig.main_lm_kwargs / sub_lm_kwargs. None = send nothing, so the SERVER's default
     # sampling applies (dspy omits an unset temperature from the request). rlm-harness >= 1.25 records the
     # sampling settings each LM actually carried in the trace's `rlm_setup.lm`. Ignored (with a kit
@@ -146,6 +158,10 @@ class ToolscoutConfig:
     # None = the provider SDK's own default (600s for the OpenAI SDK). Raise it when a proxy in front of the
     # model can take longer than that for one step (e.g. one that resamples an unusable reply).
     request_timeout_s: float | None = None
+    # The wire a `base_url` server speaks (rlm-harness RLMConfig.endpoint_dialect): openai (default) sends the
+    # token cap as `max_completion_tokens`; a server that ignores that field (an older vLLM, ollama, groq, ...)
+    # needs its own dialect, or TS_PLANNER_MAX_TOKENS is silently not applied.
+    endpoint_dialect: str = "openai"
 
     # ── Skills KB (progressive disclosure) ───────────────────────────────────────────────────────
     enable_skills: bool = True
@@ -215,5 +231,6 @@ class ToolscoutConfig:
             main_lm_kwargs=_env_lm_kwargs("TS_ROOT_LM_KWARGS"),
             sub_lm_kwargs=_env_lm_kwargs("TS_SUB_LM_KWARGS"),
             request_timeout_s=_env_optional_float("TS_REQUEST_TIMEOUT"),
+            endpoint_dialect=_env_dialect("TS_ENDPOINT_DIALECT"),
             enable_skills=_env_bool("TS_ENABLE_SKILLS", True),
         )

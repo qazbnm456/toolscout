@@ -66,8 +66,9 @@ def test_setup_forwards_lm_kwargs_and_request_timeout(monkeypatch):
     seen = {}
     monkeypatch.setattr(rlm_harness, "configure", lambda cfg, **kw: seen.setdefault("cfg", cfg))
     setup(ToolscoutConfig(main_model="x", sub_model="y", main_lm_kwargs={"temperature": 0.7},
-                          sub_lm_kwargs={"temperature": 0.2}, request_timeout_s=1800.0))
+                          sub_lm_kwargs={"temperature": 0.2}, request_timeout_s=1800.0, endpoint_dialect="vllm"))
     c = seen["cfg"]
+    assert c.endpoint_dialect == "vllm"
     assert c.main_lm_kwargs == {"temperature": 0.7} and c.sub_lm_kwargs == {"temperature": 0.2}
     assert c.request_timeout_s == 1800.0
 

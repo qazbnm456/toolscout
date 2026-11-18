@@ -26,6 +26,9 @@ observe = ["langfuse>=4.6.1", "openinference-instrumentation-dspy>=0.1.36"]
 # adapter needs; also needs the Claude Code CLI installed + logged in — a runtime prerequisite pip
 # can't express (see .env.example).
 subscription = ["claude-agent-sdk>=0.1.60"]
+# A role whose TS_*_LM_KWARGS say "engine": "litellm" (to send extra_body, top_k and other options dspy's native
+# engine refuses) needs litellm, which rlm-harness no longer installs by default. Version follows the pin above.
+litellm = ["rlm-harness[litellm]"]
 
 # Bare `uv sync` (and `--all-packages`) default-installs the `subscription-sdk` dev group (below) so the
 # Claude Agent SDK isn't pruned from the shared dev venv — an EXTRA is not synced by default, so a

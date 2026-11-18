@@ -3,6 +3,7 @@ The action stream comes from the recorder's `on_event` (no dspy callback — too
 so these tests exercise the sink mapping and the finalize path."""
 
 import json
+import sys
 import types
 from pathlib import Path
 
@@ -148,9 +149,10 @@ def test_failed_dict_minimal_literal_shape():
     assert d["outcome"] is None and d["refusal"]["reason"] == "the detail" and d["error"] == "the detail"
 
 
-def test_run_live_disables_litellm_aiohttp_transport(tmp_path):
-    litellm = pytest.importorskip("litellm")
-    litellm.disable_aiohttp_transport = False
+def test_run_live_disables_litellm_aiohttp_transport(tmp_path, monkeypatch):
+    # litellm is installed only with rlm-harness[litellm]; a stub keeps this covered without it.
+    litellm = types.SimpleNamespace(disable_aiohttp_transport=False)
+    monkeypatch.setitem(sys.modules, "litellm", litellm)
     run_live({"task": "t"}, "r", lambda e: None, lambda f: None, artifacts_dir=tmp_path,
              cli_run=lambda task, **k: types.SimpleNamespace(response_path=None),
              build_failed_response=lambda *a, **k: types.SimpleNamespace(model_dump=lambda: {"status": "failed"}))
