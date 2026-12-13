@@ -56,11 +56,23 @@ async def solve_task(
     solver = SolveTask(config=config, catalog=catalog, criteria=rubric.criteria,
                        extra_tools=extra_tools, **task_kw)
 
+    from rlm_harness.trace import record_correction_check
+
+    from .toolspace import CHECK_ACTORS
+
     async def _run():
+        # The toolspace's correction checks cover the whole run: begun before it, completed once it
+        # returns, so an interrupted run reads as incomplete and a finished one with no correction as
+        # clean. Outside a recorder (no trace_path) these write nothing.
+        for actor in CHECK_ACTORS:
+            record_correction_check(actor=actor, completed=False)
         try:
-            return await solver.arun(task=task)
+            out = await solver.arun(task=task)
         finally:
             solver.close()
+        for actor in CHECK_ACTORS:
+            record_correction_check(actor=actor, completed=True)
+        return out
 
     if trace_path:
         with rlm_harness.TraceRecorder(trace_path, run_id=run_id, on_event=on_event, meta={
