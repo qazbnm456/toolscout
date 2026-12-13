@@ -245,8 +245,12 @@ def make_describe_tools_tool(ts: Toolspace) -> Callable[[list], str]:
         chunks = [render_tool(s, ts.max_desc_chars, observed_example=ts.observed_example(s.server, s.name))
                   for s in visible]
         missing = [n for n in names if n not in found]
-        if blocked or missing:
-            _rejected("describe_unresolved", not_loaded=len(blocked), missing=len(missing))
+        # Counted per NAME the model asked for: a name that a loaded server also serves was resolved, even
+        # when another server with the same tool name is still unloaded.
+        resolved = {s.name for s in visible}
+        not_loaded = [n for n in names if n in found and n not in resolved]
+        if not_loaded or missing:
+            _rejected("describe_unresolved", not_loaded=len(not_loaded), missing=len(missing))
         if blocked:
             chunks.append(f"(load these servers first to see their tools: {blocked})")
         if missing:

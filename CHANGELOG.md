@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); thi
 
 ## [Unreleased]
 
+### Fixed: `describe_unresolved` no longer fires on a tool name an unloaded server also has
+`describe_tools` recorded `describe_unresolved` whenever a named tool also existed on a server the planner had not loaded, even though a loaded server served that name and the planner got its schema. A toolspace where two servers share a tool name, such as `search`, marked those turns as refused, and a filter that drops refused turns dropped them. The code now counts unresolved names, not servers: `detail.not_loaded` is the number of names that only an unloaded server has. The synth toolspace has no shared tool names, so its traces are unaffected.
+
 ## [1.0.0] - 2026-12-13
 
 The first major release, on rlm-harness 2.x. The kit's 2.0 moved the planner and specialist to dspy 3.5's native engine, so the planner's prompt layout, adapter exports and some per-role options differ from 0.2.x. Traces written on rlm-harness 1.x yield no adapter-rendered SFT records here; export them with the version that wrote them. A model trained on the 1.x prompt layout runs off its own format under 1.0.0. Traces now also record correction provenance, and `toolscout-synth` grows to 1069 tasks.
