@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); thi
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
+The first major release, on rlm-harness 2.x. The kit's 2.0 moved the planner and specialist to dspy 3.5's native engine, so the planner's prompt layout, adapter exports and some per-role options differ from 0.2.x. Traces written on rlm-harness 1.x yield no adapter-rendered SFT records here; export them with the version that wrote them. A model trained on the 1.x prompt layout runs off its own format under 1.0.0. Traces now also record correction provenance, and `toolscout-synth` grows to 1069 tasks.
+
 ### Added: correction provenance, on rlm-harness 2.2.1
 A trace now records where the toolspace or the opt-in judge, rather than the model, rejected, changed or judged what the model produced, so a trainer can filter targets per turn instead of dropping whole runs. The kit locates each `correction`: one recorded by a meta-tool or the judge lands at `turn` scope with that planner call's `call_key`, and `export --sft-render adapter` puts it in that record's `provenance.turn`. The `reason` codes are stable because filters key on them:
 
