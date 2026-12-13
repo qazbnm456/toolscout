@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); thi
 
 ## [Unreleased]
 
+### Added: correction provenance, on rlm-harness 2.2.1
+A trace now records where the toolspace or the opt-in judge, rather than the model, rejected, changed or judged what the model produced, so a trainer can filter targets per turn instead of dropping whole runs. The kit locates each `correction`: one recorded by a meta-tool or the judge lands at `turn` scope with that planner call's `call_key`, and `export --sft-render adapter` puts it in that record's `provenance.turn`. The `reason` codes are stable because filters key on them:
+
+| Actor | Kind | Applied | Reason | When |
+| --- | --- | --- | --- | --- |
+| `application` | `content_change` | yes | `call_args_coerced` | a dispatched `call_tool` ran with a different value than the model passed (`"3"` → `3`); `detail.params` names the parameters |
+| `application` | `content_change` | yes | `describe_batch_capped` | `describe_tools` described only the first `TS_MAX_DESCRIBE_BATCH` names |
+| `validator` | `validation_feedback` | no | `call_unknown_server`, `call_not_loaded`, `call_unknown_tool`, `call_arg_error`, `call_repeat_refused` | `call_tool` refused the call and returned the error as text |
+| `validator` | `validation_feedback` | no | `load_unknown_server`, `describe_empty`, `describe_unresolved` | `load_server` or `describe_tools` refused or could not resolve the request |
+| `model_tool` | `validation_feedback` | no | `rubric_judge_unmet` | the judge marked criteria unmet; `detail.criteria` names them |
+
+- **Checks say who looked.** `cli` records a run-scope `correction_check` for `validator` and `application`, begun before the run and completed once it returns, so a finished run with no correction reads as clean and an interrupted one as incomplete. Each judge call is a turn-scope check that completes only when a usable verdict came back.
+- **Not corrections:** a filled-in default or a dropped `None` argument (they mean the same as omitting it), a backend error, and a refused connect (the tool failing, not a judgement on the model). `assemble` and `response` record nothing: they run at read time and do not change the answer.
+- **`detail` holds names and counts only**, never the model's text.
+- **The pin moves 2.0.0 → 2.2.1.** 2.1.0's `history_policy` is opt-in and unused here. The new `correction`, `correction_check` and `view_error` events are additive within `trace/v2`, and the studio and eval ignore them.
+
 ### Changed: rlm-harness 1.26.0 → 2.0.0 (dspy 3.4.1 → 3.5.0)
 The kit now requires dspy 3.5 and builds the planner and specialist for dspy's native engine instead of litellm. What changes for toolscout:
 - **New traces and SFT exports differ from earlier ones.** The planner is prompted as a multi-turn conversation whose reasoning field is `plan` on the wire, so `export --sft-render adapter` returns multi-turn `messages` for action calls (still hash-verified). Traces written by rlm-harness 1.26 or earlier yield no adapter records; export them with 1.26. The trace still records each turn's reasoning under `main_step.reasoning`, so the studio and eval read new traces unchanged.

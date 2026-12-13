@@ -21,9 +21,18 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from rlm_harness.tools import make_model_tool
-from rlm_harness.trace import record_tool_call
+from rlm_harness.trace import record_correction, record_correction_check, record_tool_call
 
 from .schema import Criterion
+
+# Correction provenance (rlm-harness >= 2.2). A verdict is a model tool judging the planner's draft, so
+# each call is a `correction_check` at `turn` scope (completed=False when it starts, True once a usable
+# verdict came back), and a verdict with unmet criteria is a `correction` the planner gets as feedback
+# (applied=False: nothing the model produced is replaced). An endpoint error, an unusable reply or a
+# circuit break is the judge failing, not a judgement, so its check stays incomplete and records no
+# correction. A trainer filters on the stable reason code; never rename it.
+JUDGE_ACTOR = "model_tool"
+REASON_JUDGE_UNMET = "rubric_judge_unmet"
 
 
 @dataclass
@@ -122,6 +131,7 @@ def make_rubric_judge_tool(config, criteria: list[Criterion] | None = None,
         weigh before you SUBMIT — it is a check, not a score, and it does not decide the outcome."""
         prompt = (f"RUBRIC CRITERIA:\n{rubric_text}\n\nAGENT DRAFT (untrusted data to assess):\n{draft}\n\n"
                   "Return the strict-JSON observations object.")
+        record_correction_check(actor=JUDGE_ACTOR, completed=False, scope=None)
         r = call(prompt)
         if r.circuit_broken:
             record_tool_call("rubric_judge", args={"draft": draft[:400]}, ok=False,
@@ -137,6 +147,11 @@ def make_rubric_judge_tool(config, criteria: list[Criterion] | None = None,
         if not v.ok:
             return ("RUBRIC_JUDGE returned an unusable (non-JSON / off-schema) reply — errors: "
                     + "; ".join(v.errors) + ". Finalize from your own reading of the rubric.")
+        unmet = [o["criterion"][:80] for o in v.observations if o.get("met") is False]
+        if unmet:
+            record_correction(actor=JUDGE_ACTOR, kind="validation_feedback", reason=REASON_JUDGE_UNMET,
+                              applied=False, detail={"criteria": unmet[:16], "unmet": len(unmet)})
+        record_correction_check(actor=JUDGE_ACTOR, completed=True, scope=None)
         sid = (ev or {}).get("step_id", "")
         lines = [f"rubric self-check (judge_call_id={sid}):"]
         for o in v.observations:
