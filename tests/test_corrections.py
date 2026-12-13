@@ -44,9 +44,19 @@ def _corrections(events):
     return [e["payload"] for e in events if e["type"] == "correction"]
 
 
+def _is_submit_check(payload):
+    return (payload.get("detail") or {}).get("checker") == "submit"
+
+
 def _checks(events):
+    """toolscout's own checks; the kit's per-attempt SUBMIT check (rlm-harness 2.3+) is separate."""
     return [(e["payload"]["actor"], e["payload"]["completed"]) for e in events
-            if e["type"] == "correction_check"]
+            if e["type"] == "correction_check" and not _is_submit_check(e["payload"])]
+
+
+def _submit_checks(events):
+    return [(e["payload"]["actor"], e["payload"]["completed"]) for e in events
+            if e["type"] == "correction_check" and _is_submit_check(e["payload"])]
 
 
 def test_a_judge_verdict_and_a_coerced_call_reach_the_adapter_export_per_turn(tmp_path, monkeypatch):
@@ -99,6 +109,9 @@ def test_a_clean_run_is_checked_with_no_correction(tmp_path, monkeypatch):
     assert _corrections(events) == []
     assert _checks(events) == [("validator", False), ("application", False),
                                ("validator", True), ("application", True)]
+    # The kit checks the SUBMIT attempt itself, as a validator check toolscout's run-wide one does not shadow.
+    submits = _submit_checks(events)
+    assert submits and submits[0] == ("validator", False) and submits[-1] == ("validator", True)
 
 
 def test_rejections_are_feedback_and_backend_failures_are_not_corrections(tmp_path, monkeypatch):

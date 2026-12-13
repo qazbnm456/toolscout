@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); thi
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
+### Changed: on rlm-harness 2.3.1, which records rejected SUBMITs
+The pin moves from 2.2.1 to 2.3.1, skipping 2.3.0. A SUBMIT that dspy rejects is now a `validator` / `validation_feedback` correction of that planner call, with `applied: false` at `turn` scope and the kit's reason codes `submit_not_dict`, `submit_missing_fields` or `submit_type_error`, so a rejected SUBMIT no longer reads as a clean target. Each attempt also records the kit's own `correction_check` by `validator` with `detail: {"checker": "submit"}`, alongside toolscout's run-wide `validator` check, which has no `detail`. toolscout records no SUBMIT rejections of its own, so none is counted twice, and its own reason codes are unchanged. 2.3.0 ran an output model's validators twice per rejected SUBMIT under a recorder; `TaskOutcome` has none, but 2.3.1 is the floor. A trace with no `checker: submit` check was written before this release.
+
 ## [1.0.1] - 2026-12-13
 
 ### Fixed: `describe_unresolved` no longer fires on a tool name an unloaded server also has
