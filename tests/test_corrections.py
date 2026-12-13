@@ -166,3 +166,28 @@ def test_changed_params_never_raises_on_a_value_whose_comparison_raises():
     assert _changed_params({"v": same}, {"v": same}) == []          # the same object ran: unchanged
     assert _changed_params({"v": Boom()}, {"v": Boom()}) == ["v"]   # can't tell: counted as changed
     assert _changed_params({"a": "6", "b": 3, "c": None}, {"a": 6, "b": 3.0, "d": 1}) == ["a"]
+
+
+def test_a_name_shared_with_an_unloaded_server_is_not_unresolved():
+    """Two servers expose `search`; the model loaded one and described `search`. It got the schema it
+    needed, so nothing was refused, though the other server's `search` is still unloaded."""
+    from rlm_harness import TraceRecorder
+
+    from toolscout.catalog import Param, StaticCatalog, ToolSpec
+    from toolscout.toolspace import Toolspace, make_describe_tools_tool, make_load_server_tool
+
+    def spec(server):
+        return ToolSpec(server, "search", "Search.", [Param("q", "str")], lambda q: [])
+
+    cat = StaticCatalog({"docs": ("docs", [spec("docs")]), "wiki": ("wiki", [spec("wiki")])})
+    ts = Toolspace(cat, ToolscoutConfig(main_model="x", sub_model="x"))
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as d:
+        path = f"{d}/t.jsonl"
+        with TraceRecorder(path, run_id="r"):
+            make_load_server_tool(ts)("docs")
+            make_describe_tools_tool(ts)(["search"])
+            make_describe_tools_tool(ts)(["search", "nope"])
+        got = [(c["reason"], c.get("detail")) for c in _corrections(load_events(path, "r"))]
+    assert got == [("describe_unresolved", {"not_loaded": 0, "missing": 1})]
