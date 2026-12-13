@@ -104,7 +104,7 @@ __all__ = [
     "make_rubric_judge_tool",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 
 def __getattr__(name: str):  # PEP 562 — defer the dspy import to first use
