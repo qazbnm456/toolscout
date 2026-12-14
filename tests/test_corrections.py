@@ -112,6 +112,11 @@ def test_a_clean_run_is_checked_with_no_correction(tmp_path, monkeypatch):
     # The kit checks the SUBMIT attempt itself, as a validator check toolscout's run-wide one does not shadow.
     submits = _submit_checks(events)
     assert submits and submits[0] == ("validator", False) and submits[-1] == ("validator", True)
+    # rlm-harness 2.4+: earlier iterations replay only their `iteration` label, and the export rebuilds that
+    # layout, so every adapter record of a fresh trace verifies.
+    assert [e["payload"].get("history_inputs") for e in events if e["type"] == "rlm_setup"] == [["iteration"]]
+    recs = export_dataset({"run": events}, sft_render="adapter")["sft_turns"]
+    assert recs and all(r["verified"] is True for r in recs if r["kind"] == "action")
 
 
 def test_rejections_are_feedback_and_backend_failures_are_not_corrections(tmp_path, monkeypatch):

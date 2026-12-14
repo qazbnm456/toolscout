@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); thi
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
+### Changed: on rlm-harness 2.4.0, whose planner requests stop repeating the inputs
+The pin moves from 2.3.1 to 2.4.0. dspy 3.5 replayed every input's `variables_info` once per earlier iteration, so a planner request grew by it on every step. Now only the current call carries it, and each earlier iteration keeps its `iteration` label. toolscout's inputs are short, so the saving is modest here, but it grows with the run. `rlm_setup` records the layout as `history_inputs: ["iteration"]`, additively within `trace/v2`. toolscout uses no `history_policy`, `turn_note` or `compile_task`, and nothing in it reads `variables_info` from history, so no code changes.
+
+Two things to know before training on these traces:
+- **Don't mix the layouts.** From the second action call on, requests differ from 1.1.0's, so `messages_sha256` values are not comparable. Keep traces recorded on 1.2.0 out of a training set built from 1.1.0 or earlier.
+- **Export with 1.2.0 or later.** An older toolscout renders a 1.2.0 trace in the old layout without an error, and most of its records come out `verified: false`. 1.2.0 still exports older traces as they were sent.
+
 ## [1.1.0] - 2026-12-13
 
 ### Changed: on rlm-harness 2.3.1, which records rejected SUBMITs
