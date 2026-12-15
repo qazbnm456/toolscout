@@ -13,7 +13,7 @@ The pin moves from 2.4.0 to 2.5.0. The kit now writes a `turn_output` event once
 
 Two things to know:
 - **`step_id` values are higher.** A 2.5.0 trace has more events than the same run under 2.4.0, so every `step_id` after the first `turn_output` is shifted. toolscout uses `step_id` only as an order key within one trace (the studio's tiebreak) and as the exact id of a `rubric_judge` call in the same trace, so nothing here changes. Don't compare `step_id` across kit versions; join on `turn` and `call_key`.
-- **`RLMTask.arun` refuses `history=`, and `compile_task` refuses an example with a `history` input.** The kit calls this Breaking in a MINOR release. toolscout passes neither: `cli.run` calls `arun(task=...)` only, and nothing here calls `compile_task`. A caller that wants an earlier conversation in a run should add it as an input field, such as `conversation: str`.
+- **`RLMTask.arun` refuses `history=`, and `compile_task` refuses an example with a `history` input.** The kit marks this as breaking, though it ships in a minor release. toolscout passes neither: `cli.run` calls `arun(task=...)` only, and nothing here calls `compile_task`. A caller that wants an earlier conversation in a run should add it as an input field, such as `conversation: str`.
 
 ## [1.2.0] - 2026-12-14
 
