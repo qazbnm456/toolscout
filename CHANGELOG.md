@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); thi
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
+### Changed: on rlm-harness 2.5.0, which reports each finished iteration live
+The pin moves from 2.4.0 to 2.5.0. The kit now writes a `turn_output` event once per finished iteration while the run is in flight. It is a progress signal: it carries hashes and the first 200 characters of the output, but no full text, and an iteration that ends in a SUBMIT gets none. Every reader here selects events by type, so `render`, `export`, `rubric`, the response and the studio all ignore it. The studio's live stream still forwards only `tool_call` and `sub_call`. New studio tests pin this for the mapper, the trajectory breakdown and the live sink. Requests for a normal run are byte-identical to 2.4.0's, so 1.3.0 traces can share a training set with 1.2.0 traces.
+
+Two things to know:
+- **`step_id` values are higher.** A 2.5.0 trace has more events than the same run under 2.4.0, so every `step_id` after the first `turn_output` is shifted. toolscout uses `step_id` only as an order key within one trace (the studio's tiebreak) and as the exact id of a `rubric_judge` call in the same trace, so nothing here changes. Don't compare `step_id` across kit versions; join on `turn` and `call_key`.
+- **`RLMTask.arun` refuses `history=`, and `compile_task` refuses an example with a `history` input.** The kit calls this Breaking in a MINOR release. toolscout passes neither: `cli.run` calls `arun(task=...)` only, and nothing here calls `compile_task`. A caller that wants an earlier conversation in a run should add it as an input field, such as `conversation: str`.
+
 ## [1.2.0] - 2026-12-14
 
 ### Changed: on rlm-harness 2.4.0, whose planner requests stop repeating the inputs

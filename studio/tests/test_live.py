@@ -29,6 +29,7 @@ def test_trace_event_sink_maps_tools_and_sub_calls_and_skips_the_rest():
     on_event({"type": "sub_call", "payload": {"input": "q", "processed": "a"}})
     on_event({"type": "main_step", "payload": {"reasoning": "r", "code": "c"}})   # SKIP — post-hoc burst
     on_event({"type": "run_start", "payload": {}})                               # SKIP — endpoint owns created
+    on_event({"type": "turn_output", "payload": {"turn": 0, "output_head": "3"}})  # SKIP — progress only
     assert [e["event"] for e in sunk] == [
         "task.server.loaded", "task.tool.called", "task.specialist.escalation"]
     assert sunk[0]["data"]["server"] == "math" and sunk[1]["data"]["tool"] == "add"

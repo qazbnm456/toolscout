@@ -112,3 +112,11 @@ def test_rlm_harness_1_25_events_are_skipped():
     fallback call). None is a studio event; they must fall through to None, never raise."""
     for t in ("rlm_setup", "extract", "api_rounds"):
         assert to_event({"type": t, "payload": {"adapter": "json", "outputs": {}}}) is None
+
+
+def test_rlm_harness_2_5_turn_output_is_skipped():
+    """rlm-harness 2.5 writes `turn_output` live, once per finished iteration. It is a progress signal, not a
+    studio event: it falls through to None."""
+    assert to_event({"type": "turn_output", "payload": {
+        "attempt": 0, "turn": 1, "call_key": "k", "output_sha256": "a", "output_chars": 3,
+        "output_head": "abc", "code_sha256": "b"}}) is None

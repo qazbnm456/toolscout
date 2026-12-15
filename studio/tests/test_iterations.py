@@ -98,3 +98,16 @@ def test_rlm_harness_1_25_events_do_not_change_the_breakdown():
     extra = [{**e, "step_id": i} for i, e in enumerate(extra)]   # the recorder's sequential ids
     assert build_iterations(extra) == build_iterations(base)
     assert toolspace_ops(extra) == toolspace_ops(base)
+
+
+def test_rlm_harness_2_5_turn_output_does_not_change_the_breakdown():
+    """rlm-harness 2.5 adds a live `turn_output` per finished iteration, which shifts every later `step_id`
+    up. The breakdown and the ops are identical with or without it."""
+    base = _trace()
+    extra = [dict(e) for e in base]
+    extra.insert(2, {"type": "turn_output", "ts": 1.5, "payload": {
+        "attempt": 0, "turn": 0, "call_key": "k", "output_sha256": "a", "output_chars": 7,
+        "output_head": "servers", "code_sha256": "b"}})
+    extra = [{**e, "step_id": i} for i, e in enumerate(extra)]   # the recorder's sequential ids
+    assert build_iterations(extra) == build_iterations(base)
+    assert toolspace_ops(extra) == toolspace_ops(base)
